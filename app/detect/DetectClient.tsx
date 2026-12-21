@@ -431,7 +431,7 @@ export default function DetectClient() {
         ))}
       </div>
 
-      <div className="mb-3 flex items-center justify-between gap-2 lg:hidden">
+      <div className="mb-3 flex items-center justify-between gap-2 xl:hidden">
         <button
           type="button"
           className="btn btn-secondary btn-sm"
@@ -446,9 +446,9 @@ export default function DetectClient() {
         <span className="t-micro text-[var(--faint)]">{data ? `${formatNumber(data.total)} results` : 'Loading…'}</span>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-5">
-        <aside id="detect-filters" className={`${showFilters ? 'block' : 'hidden'} lg:block`}>
-          <div className="lg:sticky lg:top-[84px]">{filtersPanel}</div>
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[280px_minmax(0,1fr)] xl:gap-5">
+        <aside id="detect-filters" className={`${showFilters ? 'block' : 'hidden'} xl:block`}>
+          <div className="xl:sticky xl:top-[84px]">{filtersPanel}</div>
         </aside>
 
         <section className="min-w-0" aria-label="Alert results">
@@ -535,13 +535,15 @@ export default function DetectClient() {
                   ))}
                 </ul>
                 <div className="table-wrap hidden md:block">
-                  <table className="data-table min-w-[900px]">
+                  <table className="data-table min-w-[620px]">
                     <thead>
                       <tr>
                         <th scope="col">Alert</th>
                         <th scope="col">Time (UTC)</th>
                         <th scope="col">Flow</th>
-                        <th scope="col">Format</th>
+                        <th scope="col" className="hidden 2xl:table-cell">
+                          Format
+                        </th>
                         <th scope="col" className="num">
                           Amount paid
                         </th>
@@ -584,7 +586,7 @@ export default function DetectClient() {
                               {alert.from_bank} → {alert.to_bank}
                             </div>
                           </td>
-                          <td className="whitespace-nowrap text-[var(--muted)]">{alert.payment_format}</td>
+                          <td className="hidden whitespace-nowrap text-[var(--muted)] 2xl:table-cell">{alert.payment_format}</td>
                           <td className="num tabular whitespace-nowrap">{formatCurrency(alert.amount_paid, { compact: true })}</td>
                           <td className="num">
                             <span className={riskBadgeClass(alert.risk_category)}>{alert.risk_score.toFixed(2)}</span>
