@@ -1,0 +1,55 @@
+{
+  "val_pr_auc": 0.15273590820170266,
+  "test_pr_auc": 0.27600896181410317,
+  "test_roc_auc": 0.9828601272083274,
+  "top_features": [
+    {
+      "feature": "Payment Format_ACH",
+      "mean_abs_shap": 1.6425589323043823
+    },
+    {
+      "feature": "From Bank_freq",
+      "mean_abs_shap": 1.198484182357788
+    },
+    {
+      "feature": "acct_out_cnt_past",
+      "mean_abs_shap": 0.985785722732544
+    },
+    {
+      "feature": "acct_in_cnt_past",
+      "mean_abs_shap": 0.9293442964553833
+    },
+    {
+      "feature": "sec_since_prev_out",
+      "mean_abs_shap": 0.8534342050552368
+    },
+    {
+      "feature": "amt_vs_hist_out_ratio",
+      "mean_abs_shap": 0.7612759470939636
+    },
+    {
+      "feature": "tx_dow",
+      "mean_abs_shap": 0.6049131155014038
+    },
+    {
+      "feature": "log_amt_recv",
+      "mean_abs_shap": 0.5994619131088257
+    },
+    {
+      "feature": "log_amt_paid",
+      "mean_abs_shap": 0.5873017311096191
+    },
+    {
+      "feature": "acct_in_amt_past",
+      "mean_abs_shap": 0.5528861284255981
+    },
+    {
+      "feature": "To Bank_freq",
+      "mean_abs_shap": 0.4515851140022278
+    },
+    {
+      "feature": "acct_out_log_amt_past",
+      "mean_abs_shap": 0.39380183815956116
+    }
+  ]
+}

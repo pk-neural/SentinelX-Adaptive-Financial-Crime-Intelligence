@@ -1,0 +1,262 @@
+{
+  "config": {
+    "artifacts_dir": "artifacts",
+    "alerts_csv": "sentinelx_top_alerts.csv",
+    "metrics_json": "sentinelx_metrics.json",
+    "model_json": "sentinelx_xgb_v2.json",
+    "graph_json": "sentinelx_graph.json",
+    "label_column": "Is Laundering",
+    "score_column": "risk_score",
+    "top_k": [
+      50,
+      100,
+      200,
+      500,
+      1000
+    ],
+    "thresholds": [
+      96.0,
+      96.5,
+      97.0,
+      97.5,
+      98.0,
+      98.5,
+      99.0,
+      99.5
+    ],
+    "output": "artifacts/sentinelx_evaluation_metrics.json"
+  },
+  "artifact_sha256": {
+    "sentinelx_top_alerts.csv": "ce6cf69164d7941921726f0f225480c913f069a62d4ad145e8616f596dbdf9f6",
+    "sentinelx_metrics.json": "beb8bdf05275c6d2bd8c3a575bc3fc2cb620c6e307686f6f08bc04a16b7f72a6",
+    "sentinelx_xgb_v2.json": "fd26557622de9bcb2822bee5adb11a2d0683c20b44c5d045a20722d49c6087ad",
+    "sentinelx_graph.json": "ff44ed3859a4e2aee37dc39def3007fbdbbf7bb4b8697eeb22891bf7439f6f8b"
+  },
+  "cohort_metrics": {
+    "n_rows": 2000,
+    "positives": 569,
+    "negatives": 1431,
+    "base_rate": 0.2845,
+    "roc_auc": 0.688149,
+    "average_precision": 0.538011,
+    "brier_score": 0.680736,
+    "log_loss_rank_scaled": 2.774676,
+    "log_loss_note": "Treats risk_score/100 as a probability; the score is a ranking score, not a calibrated probability.",
+    "mean_score_positive": 98.3545,
+    "mean_score_negative": 97.5239,
+    "top_k": [
+      {
+        "k": 50,
+        "positives": 48,
+        "precision": 0.96,
+        "cohort_recall": 0.084359,
+        "lift_vs_cohort_base_rate": 3.3743
+      },
+      {
+        "k": 100,
+        "positives": 86,
+        "precision": 0.86,
+        "cohort_recall": 0.151142,
+        "lift_vs_cohort_base_rate": 3.0228
+      },
+      {
+        "k": 200,
+        "positives": 138,
+        "precision": 0.69,
+        "cohort_recall": 0.242531,
+        "lift_vs_cohort_base_rate": 2.4253
+      },
+      {
+        "k": 500,
+        "positives": 243,
+        "precision": 0.486,
+        "cohort_recall": 0.427065,
+        "lift_vs_cohort_base_rate": 1.7083
+      },
+      {
+        "k": 1000,
+        "positives": 384,
+        "precision": 0.384,
+        "cohort_recall": 0.674868,
+        "lift_vs_cohort_base_rate": 1.3497
+      }
+    ],
+    "threshold_sweep": [
+      {
+        "threshold": 96.0,
+        "selected": 1760,
+        "precision": 0.305114,
+        "recall": 0.943761,
+        "f1": 0.461142,
+        "confusion": {
+          "tp": 537,
+          "fp": 1223,
+          "tn": 208,
+          "fn": 32
+        }
+      },
+      {
+        "threshold": 96.5,
+        "selected": 1588,
+        "precision": 0.31927,
+        "recall": 0.891037,
+        "f1": 0.470097,
+        "confusion": {
+          "tp": 507,
+          "fp": 1081,
+          "tn": 350,
+          "fn": 62
+        }
+      },
+      {
+        "threshold": 97.0,
+        "selected": 1388,
+        "precision": 0.336455,
+        "recall": 0.820738,
+        "f1": 0.477261,
+        "confusion": {
+          "tp": 467,
+          "fp": 921,
+          "tn": 510,
+          "fn": 102
+        }
+      },
+      {
+        "threshold": 97.5,
+        "selected": 1153,
+        "precision": 0.365134,
+        "recall": 0.739895,
+        "f1": 0.488966,
+        "confusion": {
+          "tp": 421,
+          "fp": 732,
+          "tn": 699,
+          "fn": 148
+        }
+      },
+      {
+        "threshold": 98.0,
+        "selected": 924,
+        "precision": 0.401515,
+        "recall": 0.652021,
+        "f1": 0.496986,
+        "confusion": {
+          "tp": 371,
+          "fp": 553,
+          "tn": 878,
+          "fn": 198
+        }
+      },
+      {
+        "threshold": 98.5,
+        "selected": 678,
+        "precision": 0.449853,
+        "recall": 0.536028,
+        "f1": 0.489174,
+        "confusion": {
+          "tp": 305,
+          "fp": 373,
+          "tn": 1058,
+          "fn": 264
+        }
+      },
+      {
+        "threshold": 99.0,
+        "selected": 420,
+        "precision": 0.507143,
+        "recall": 0.374341,
+        "f1": 0.430738,
+        "confusion": {
+          "tp": 213,
+          "fp": 207,
+          "tn": 1224,
+          "fn": 356
+        }
+      },
+      {
+        "threshold": 99.5,
+        "selected": 189,
+        "precision": 0.708995,
+        "recall": 0.235501,
+        "f1": 0.353562,
+        "confusion": {
+          "tp": 134,
+          "fp": 55,
+          "tn": 1376,
+          "fn": 435
+        }
+      }
+    ],
+    "scope": "supplied_alert_cohort",
+    "note": "Computed from the 2,000-row labelled alert CSV; not the unseen test split."
+  },
+  "supplied_metrics": {
+    "source": "sentinelx_metrics.json",
+    "val_pr_auc": 0.15273590820170266,
+    "test_pr_auc": 0.27600896181410317,
+    "test_roc_auc": 0.9828601272083274,
+    "top_features": [
+      {
+        "feature": "Payment Format_ACH",
+        "mean_abs_shap": 1.6425589323043823
+      },
+      {
+        "feature": "From Bank_freq",
+        "mean_abs_shap": 1.198484182357788
+      },
+      {
+        "feature": "acct_out_cnt_past",
+        "mean_abs_shap": 0.985785722732544
+      },
+      {
+        "feature": "acct_in_cnt_past",
+        "mean_abs_shap": 0.9293442964553833
+      },
+      {
+        "feature": "sec_since_prev_out",
+        "mean_abs_shap": 0.8534342050552368
+      },
+      {
+        "feature": "amt_vs_hist_out_ratio",
+        "mean_abs_shap": 0.7612759470939636
+      },
+      {
+        "feature": "tx_dow",
+        "mean_abs_shap": 0.6049131155014038
+      },
+      {
+        "feature": "log_amt_recv",
+        "mean_abs_shap": 0.5994619131088257
+      },
+      {
+        "feature": "log_amt_paid",
+        "mean_abs_shap": 0.5873017311096191
+      },
+      {
+        "feature": "acct_in_amt_past",
+        "mean_abs_shap": 0.5528861284255981
+      },
+      {
+        "feature": "To Bank_freq",
+        "mean_abs_shap": 0.4515851140022278
+      },
+      {
+        "feature": "acct_out_log_amt_past",
+        "mean_abs_shap": 0.39380183815956116
+      }
+    ],
+    "recomputed_here": false,
+    "note": "Full-test aggregates from the original training run; needs the hidden test split to be recomputed."
+  },
+  "model_check": {
+    "file": "sentinelx_xgb_v2.json",
+    "num_feature": 53,
+    "objective": "binary:logistic",
+    "scale_pos_weight": "1243.69019",
+    "feature_names_exported": 0,
+    "loaded_with_xgboost": true,
+    "num_boosted_rounds": 400,
+    "error": null,
+    "xgboost_version": "3.2.0"
+  }
+}

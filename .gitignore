@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+
+# Frontend build output and caches
+.next/
+out/
+*.tsbuildinfo
+.eslintcache
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local runtime data (SQLite database is created on first run)
+data/*.db
+data/*.db-*
+*.sqlite
+*.sqlite3
+
+# Caches and logs
+cache/
+.cache/
+*.log
+npm-debug.log*
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+
+# ML AI Code workspace artefacts
+.mlai/browser/
+.mlai/learned/

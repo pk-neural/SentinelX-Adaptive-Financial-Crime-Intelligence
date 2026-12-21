@@ -1,0 +1,12 @@
+{
+  "artifacts_dir": "artifacts",
+  "alerts_csv": "sentinelx_top_alerts.csv",
+  "metrics_json": "sentinelx_metrics.json",
+  "model_json": "sentinelx_xgb_v2.json",
+  "graph_json": "sentinelx_graph.json",
+  "label_column": "Is Laundering",
+  "score_column": "risk_score",
+  "top_k": [50, 100, 200, 500, 1000],
+  "thresholds": [96.0, 96.5, 97.0, 97.5, 98.0, 98.5, 99.0, 99.5],
+  "output": "artifacts/sentinelx_evaluation_metrics.json"
+}

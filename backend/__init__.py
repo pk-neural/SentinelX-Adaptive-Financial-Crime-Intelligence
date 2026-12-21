@@ -1,0 +1,1 @@
+"""SentinelX FastAPI backend package."""
