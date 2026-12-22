@@ -12,7 +12,7 @@ export interface ApiState<T> {
 
 /**
  * Fetches a same-origin API path. A null path means "not ready yet" (idle, no request).
- * Changing the path clears stale data and cancels the in-flight request.
+ * Changing the path clears stale data and ignores responses from superseded requests.
  */
 export function useApi<T>(path: string | null): ApiState<T> {
   const [nonce, setNonce] = useState(0);
@@ -21,13 +21,13 @@ export function useApi<T>(path: string | null): ApiState<T> {
 
   useEffect(() => {
     if (!path || !requestKey) return;
-    const controller = new AbortController();
-    apiFetch<T>(path, { signal: controller.signal })
+    let active = true;
+    apiFetch<T>(path)
       .then((data) => {
-        if (!controller.signal.aborted) setResult({ key: requestKey, data, error: null });
+        if (active) setResult({ key: requestKey, data, error: null });
       })
       .catch((err: unknown) => {
-        if (controller.signal.aborted) return;
+        if (!active) return;
         if (err instanceof DOMException && err.name === 'AbortError') return;
         setResult({
           key: requestKey,
@@ -35,7 +35,9 @@ export function useApi<T>(path: string | null): ApiState<T> {
           error: err instanceof Error ? err.message : 'Something went wrong while loading this view.',
         });
       });
-    return () => controller.abort();
+    return () => {
+      active = false;
+    };
   }, [path, requestKey]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
