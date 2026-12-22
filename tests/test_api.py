@@ -189,3 +189,134 @@ def test_feedback_case_workflow_persists(client: TestClient) -> None:
     exported = client.get(f"/api/cases/{ref}/export")
     assert exported.status_code == 200
     assert "SX-0001" in exported.text
+
+
+def test_static_snapshot_fallback_for_frontend(client: TestClient, tmp_path: Path) -> None:
+    """The Vercel static build must serve real snapshot data and clean errors, never raw 404 HTML."""
+    static_dir = ROOT / "public" / "api-data"
+    overview = json.loads((static_dir / "overview.json").read_text())
+    live_overview = client.get("/api/overview").json()
+    assert overview["hero"]["top_alert_id"] == live_overview["hero"]["top_alert_id"]
+    live_alerts = client.get("/api/alerts", params={"sort": "risk_desc", "page": 1, "page_size": 25}).json()
+    snapshot_alerts = json.loads((static_dir / "alerts.json").read_text())
+    assert [a["id"] for a in snapshot_alerts[:25]] == [a["id"] for a in live_alerts["items"]]
+    assert len(snapshot_alerts) == 2000
+    assert json.loads((static_dir / "facets.json").read_text()) == client.get("/api/alerts/facets").json()
+    assert json.loads((static_dir / "graph.json").read_text())["node_count"] == client.get(
+        "/api/graph", params={"hops": 2, "max_nodes": 120}
+    ).json()["node_count"]
+    assert (static_dir / "investigations" / "SX-0001.json").exists()
+
+    loader = tmp_path / "alias-loader.mjs"
+    loader.write_text(
+        "import { pathToFileURL } from 'node:url';\n"
+        "import path from 'node:path';\n"
+        "const root = process.env.STATIC_API_ROOT;\n"
+        "export async function resolve(specifier, context, next) {\n"
+        "  if (specifier.startsWith('@/')) {\n"
+        "    return next(pathToFileURL(path.join(root, specifier.slice(2) + '.ts')).href, context);\n"
+        "  }\n"
+        "  return next(specifier, context);\n"
+        "}\n"
+    )
+    script = r"""
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const root = process.env.STATIC_API_ROOT;
+const dataDir = path.join(root, 'public', 'api-data');
+const html404 = () => new Response(
+  '<!DOCTYPE html><html><body>404: This page could not be found</body></html>',
+  { status: 404, headers: { 'content-type': 'text/html' } }
+);
+globalThis.fetch = async (url) => {
+  const pathname = new URL(String(url), 'http://static.local').pathname;
+  if (pathname.startsWith('/api-data/')) {
+    const file = path.join(root, 'public', pathname);
+    if (!fs.existsSync(file) || !file.startsWith(dataDir)) return html404();
+    const type = file.endsWith('.json') ? 'application/json' : 'text/markdown';
+    return new Response(fs.readFileSync(file), { status: 200, headers: { 'content-type': type } });
+  }
+  return html404();
+};
+
+const api = await import(pathToFileURL(path.join(root, 'lib', 'api.ts')).href);
+const staticApi = await import(pathToFileURL(path.join(root, 'lib', 'staticApi.ts')).href);
+
+const overview = await api.apiFetch('/api/overview');
+const alerts = await api.apiFetch('/api/alerts?sort=risk_desc&page=1&page_size=25');
+const filtered = await api.apiFetch('/api/alerts?q=sx-0001&page=1&page_size=25');
+const facets = await api.apiFetch('/api/alerts/facets');
+const investigation = await api.apiFetch('/api/investigation/SX-0001');
+const graph = await api.apiFetch('/api/graph?hops=2&max_nodes=120');
+const docs = await api.apiFetch('/api/docs');
+const brief = await api.apiFetch('/api/briefs/SX-0001?format=md');
+const monitor = await api.apiFetch('/api/monitor/compare?preset=thirds&threshold=99');
+
+let writeError = null;
+try { await api.apiFetch('/api/feedback', { method: 'POST', body: '{}' }); } catch (error) { writeError = error; }
+let missingError = null;
+try { await api.apiFetch('/api/graph/path?source=A&target=B'); } catch (error) { missingError = error; }
+
+const csvBlob = await staticApi.staticDownload('/api/alerts/export?sort=risk_desc&batch=1');
+const csvLines = csvBlob ? (await csvBlob.text()).trim().split('\r\n') : [];
+
+console.log(JSON.stringify({
+  overviewTop: overview.hero.top_alert_id,
+  alertCount: alerts.items.length,
+  alertTotal: alerts.total,
+  filteredIds: filtered.items.map((item) => item.id),
+  bankCount: facets.banks.length,
+  investigationId: investigation.alert.id,
+  graphNodes: graph.nodes.length,
+  docCount: docs.items.length,
+  briefLength: brief.length,
+  monitorThreshold: monitor.threshold,
+  writeCode: writeError && writeError.code,
+  writeMessage: writeError && writeError.message,
+  missingCode: missingError && missingError.code,
+  missingHasHtml: Boolean(missingError && /<!doctype/i.test(missingError.message)),
+  csvRows: csvLines.length - 1,
+  csvHeader: csvLines[0],
+}));
+"""
+    import os
+    import shutil
+    import subprocess
+
+    node = shutil.which("node")
+    assert node, "Node.js is required to test the frontend API client"
+    env = dict(os.environ)
+    env["STATIC_API_ROOT"] = str(ROOT)
+    env["STATIC_LOADER_URL"] = loader.as_uri()
+    import_arg = (
+        'data:text/javascript,import {register} from "node:module";'
+        f'register({json.dumps(loader.as_uri())});'
+    )
+    result = subprocess.run(
+        [node, "--import", import_arg, "--input-type=module", "-"],
+        input=script,
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
+        env=env,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout.strip().splitlines()[-1])
+    assert report["overviewTop"] == live_overview["hero"]["top_alert_id"]
+    assert report["alertCount"] == 25 and report["alertTotal"] == 2000
+    assert report["filteredIds"] == ["SX-0001"]
+    assert report["bankCount"] > 0
+    assert report["investigationId"] == "SX-0001"
+    assert report["graphNodes"] == 120
+    assert report["docCount"] >= 7
+    assert report["briefLength"] > 500
+    assert report["monitorThreshold"] == 99
+    assert report["writeCode"] == "static_read_only"
+    assert "<!doctype" not in report["writeMessage"].lower()
+    assert report["missingCode"] == "api_unavailable"
+    assert report["missingHasHtml"] is False
+    assert report["csvRows"] == 2000
+    assert report["csvHeader"].startswith("Alert ID,Source Row,Timestamp")

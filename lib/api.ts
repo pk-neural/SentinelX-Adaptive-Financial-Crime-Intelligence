@@ -1,3 +1,5 @@
+import { staticDownload, staticFallback } from '@/lib/staticApi';
+
 export class ApiError extends Error {
   status: number;
   code?: string;
@@ -42,7 +44,41 @@ function extractError(body: unknown, fallback: string): { message: string; code?
   return { message: fallback };
 }
 
+async function tryStatic<T>(path: string, method: string): Promise<{ ok: true; value: T } | { ok: false }> {
+  try {
+    const payload = await staticFallback(path, method);
+    if (!payload) return { ok: false };
+    return { ok: true, value: (payload.type === 'json' ? payload.data : payload.text) as T };
+  } catch (error) {
+    if (error instanceof Error && error.message) {
+      throw new ApiError(error.message, 400, 'invalid_query');
+    }
+    return { ok: false };
+  }
+}
+
+function isHtmlResponse(contentType: string, body: unknown): boolean {
+  if (contentType.includes('text/html')) return true;
+  return typeof body === 'string' && /^\s*<(?:!doctype|html)/i.test(body);
+}
+
+function unavailableError(method: string, status: number): ApiError {
+  if (method !== 'GET') {
+    return new ApiError(
+      'This action requires the live SentinelX API, which is not connected on this deployment. The workspace is showing read-only snapshot data.',
+      status,
+      'static_read_only'
+    );
+  }
+  return new ApiError(
+    'This view is not included in the static snapshot. Connect the SentinelX API to load it live.',
+    status,
+    'api_unavailable'
+  );
+}
+
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const method = (init?.method || 'GET').toUpperCase();
   const headers = new Headers(init?.headers);
   headers.set('Accept', 'application/json');
   if (init?.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
@@ -52,6 +88,8 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     response = await fetch(path, { ...init, headers });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
+    const fallback = await tryStatic<T>(path, method);
+    if (fallback.ok) return fallback.value;
     throw new ApiError(
       'Could not reach the SentinelX API. Confirm the backend is running and try again.',
       0,
@@ -68,6 +106,12 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     body = null;
   }
 
+  if (isHtmlResponse(contentType, body)) {
+    const fallback = await tryStatic<T>(path, method);
+    if (fallback.ok) return fallback.value;
+    throw unavailableError(method, response.status);
+  }
+
   if (!response.ok) {
     const { message, code } = extractError(body, `Request failed with status ${response.status}.`);
     throw new ApiError(message, response.status, code, body);
@@ -79,18 +123,52 @@ export async function apiSend<T>(path: string, method: 'POST' | 'PUT' | 'PATCH',
   return apiFetch<T>(path, { method, body: JSON.stringify(payload) });
 }
 
-export function triggerDownload(url: string, filename?: string): void {
+function saveBlob(blob: Blob, filename?: string): void {
+  const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  if (filename) {
-    anchor.download = filename;
-  } else {
-    anchor.target = '_blank';
-    anchor.rel = 'noopener noreferrer';
-  }
+  anchor.download = filename || 'download';
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function triggerDownload(url: string, filename?: string): Promise<void> {
+  if (!url.startsWith('/api/')) {
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    if (filename) {
+      anchor.download = filename;
+    } else {
+      anchor.target = '_blank';
+      anchor.rel = 'noopener noreferrer';
+    }
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    return;
+  }
+
+  try {
+    const response = await fetch(url);
+    const contentType = response.headers.get('content-type') || '';
+    if (response.ok && !contentType.includes('text/html')) {
+      saveBlob(await response.blob(), filename);
+      return;
+    }
+  } catch {
+    // fall through to the static snapshot
+  }
+
+  const fallback = await staticDownload(url);
+  if (fallback) {
+    saveBlob(fallback, filename);
+    return;
+  }
+  window.alert(
+    'This export requires the live SentinelX API, which is not connected on this deployment. The workspace is showing read-only snapshot data.'
+  );
 }
 
 export async function copyText(text: string): Promise<boolean> {
