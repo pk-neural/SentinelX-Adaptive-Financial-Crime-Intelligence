@@ -16,7 +16,8 @@ MEDIUM_THRESHOLD_DEFAULT = float(os.getenv("SENTINELX_MEDIUM_THRESHOLD", "97.0")
 CORS_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
-        "SENTINELX_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
+        "SENTINELX_CORS_ORIGINS",
+        "http://localhost:3000,http://127.0.0.1:3000,https://sentinel-x-adaptive-financial-crime-six.vercel.app",
     ).split(",")
     if origin.strip()
 ]

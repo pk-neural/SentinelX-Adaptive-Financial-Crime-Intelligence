@@ -16,6 +16,13 @@ export class ApiError extends Error {
 
 type QueryValue = string | number | boolean | null | undefined;
 
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || '').trim().replace(/\/+$/, '');
+
+function resolveApiUrl(path: string): string {
+  if (!API_BASE || !path.startsWith('/api/') || path.startsWith('//')) return path;
+  return `${API_BASE}${path}`;
+}
+
 export function buildQuery(params: Record<string, QueryValue>): string {
   const search = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
@@ -85,7 +92,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
 
   let response: Response;
   try {
-    response = await fetch(path, { ...init, headers });
+    response = await fetch(resolveApiUrl(path), { ...init, headers });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
     const fallback = await tryStatic<T>(path, method);
@@ -151,7 +158,7 @@ export async function triggerDownload(url: string, filename?: string): Promise<v
   }
 
   try {
-    const response = await fetch(url);
+    const response = await fetch(resolveApiUrl(url));
     const contentType = response.headers.get('content-type') || '';
     if (response.ok && !contentType.includes('text/html')) {
       saveBlob(await response.blob(), filename);
